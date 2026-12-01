@@ -2,6 +2,8 @@ import os
 import sqlite3
 from datetime import datetime
 from typing import Callable, Any, Literal
+from src.Log import log, LogTypes
+from enum import Enum
 """
 ADD:
   Protokoll auf Liste schreiben und diese als DIN A4 exportieren
@@ -63,6 +65,65 @@ def option_menu(p_title: str,
   
   p_callbacks[int(l_user_input)]()
 
+def print_table(
+    title: str,
+    header: list[str],
+    rows: list[dict],
+    spacings: list[int],
+    *,
+    keys: list[str] | None = None,
+    alignments: list[str] | None = None,
+    missing: str = "",
+) -> None:
+    """Gibt eine formatierte ASCII-Tabelle mit dynamischen Spaltenbreiten aus."""
+    if len(header) != len(spacings):
+        raise ValueError("header und spacings müssen gleich lang sein.")
+
+    # Falls keine eigenen Keys übergeben werden, Header-Namen als Dict-Keys nutzen
+    row_keys = keys if keys is not None else header
+    if len(row_keys) != len(header):
+        raise ValueError("keys muss dieselbe Länge wie header haben.")
+
+    # Standard-Ausrichtung: linksbündig ('<') für jede Spalte
+    aligns = alignments if alignments is not None else ["<"] * len(header)
+    if len(aligns) != len(header):
+        raise ValueError("alignments muss dieselbe Länge wie header haben.")
+
+    def format_line(values: list[object]) -> str:
+        cells = []
+        for val, width, align in zip(values, spacings, aligns):
+            text = missing if val is None else str(val)
+            # Falls Text länger als width ist, abschneiden (oder entfernen, falls Umbruch gewünscht)
+            if len(text) > width:
+                text = text[: max(0, width - 1)] + "…" if width > 1 else text[:width]
+            cells.append(f"{text:{align}{width}}")
+        return " | ".join(cells)
+
+    header_line = format_line(header)
+    separator_line = "-+-".join("-" * width for width in spacings)
+
+    print(f"\n--- {title}")
+    print(header_line)
+    print(separator_line)
+
+    for row in rows:
+        values = [row[key] for key in row_keys]
+        print(format_line(values))
+
+class SQLFetchTypes(Enum):
+  ALL = 0
+  ONE = 1
+  MANY = 2
+
+def sql_execute(cursor_callback: sqlite3.Cursor, query: str, fetch_type: SQLFetchTypes) -> sqlite3.Cursor:
+  cursor = cursor_callback.execute(query)
+  if fetch_type.value == 0: return cursor.fetchall()
+  elif fetch_type.value == 1: return cursor.fetchone()
+  elif fetch_type.value == 2: return cursor.fetchmany()
+  else: raise NotImplementedError('SQLFetchTypes Error')
+
+
+
 class LagerSystem:
 
   def __init__(self, db_name="lager.db"):
@@ -70,9 +131,9 @@ class LagerSystem:
     self.conn = sqlite3.connect(self.db_name)
     self.conn.row_factory = sqlite3.Row
     self.create_tables()
-    self.aufzeichnung = []
 
   def create_tables(self):
+    
     cursor = self.conn.cursor()
     # Artikelstamm
     cursor.execute("""
@@ -132,7 +193,12 @@ class LagerSystem:
           (sku.upper(), name, einheit, mindestbestand),
       )
       self.conn.commit()
-      print(f"[OK] Artikel '{sku.upper()} - {name}' angelegt.")
+      log(
+          'Artikel $ - $ angelegt',
+          [sku.upper(), name],
+          LogTypes.info
+      )
+      
     except sqlite3.IntegrityError:
       print(f"[FEHLER] Artikel mit SKU '{sku.upper()}' existiert bereits.")
 
@@ -338,88 +404,136 @@ class LagerSystem:
   def lagerplatz_verwalten(self, platz: str):
     cursor = self.conn.cursor()
     
-
-  def zeige_lagerplaetze(self):
-    cursor = self.conn.cursor()
-    rows = cursor.execute(
-      """
-      SELECT id, code, beschreibung, uebergeordneter_container, gesperrt
-      FROM lagerplaetze
-      ORDER BY code
-      """
-    ).fetchall()
-    print("\n--- AKTUELLE LAGERPLÄTZE ---")
+  def show_storage_locations(self):
+    """
+    Shows all storage locations and its inner values:
+    code, beschreibung, uebergeordneter_container, gesperrt
+    
+    Sorted by code
+    """
+    
+    LC_GET_STORAGE_LOCATIONS = """
+    SELECT id, code, beschreibung, uebergeordneter_container, gesperrt
+    FROM lagerplaetze
+    ORDER BY code
+    """
+    
+    rows = sql_execute(self.conn.cursor(),
+                LC_GET_STORAGE_LOCATIONS, SQLFetchTypes.ALL)
+    
     if not rows:
-      print("Keine Plätze im Lager vorhanden.")
+      log(
+          'Keine Plätze im Lager vorhanden.',
+          [],
+          LogTypes.warning
+      )
       return
-    print(f"\t{'Code':<18} | {'Beschreibung':<60} | {'Container':<25} | {'Gesperrt':<25}")
-    print("-" * 100)
-    for r in rows:
-      print(
-          f"\t{r['code']:<18} | {r['beschreibung']:<60} | {str(r['uebergeordneter_container']):<25} | {str(r['gesperrt'] if r['gesperrt'] else "Nein"):<25}\n"
+    
+    print_table(
+      title="Lagerplätze",
+      header=["Code", "Beschreibung", "Container", "Gesperrt"],
+      rows=rows,
+      spacings=[18, 60, 25, 25],
+      alignments=["<", "<", "<", "<"],
+      keys=['code', 'beschreibung', 'uebergeordneter_container', 'gesperrt']
+    )
+
+    log(
+          '$ Lagerpätze vorhanden',
+          [len(rows)],
+          LogTypes.info
       )
       
-  def zeige_bestaende(self):
-    cursor = self.conn.cursor()
-    rows = cursor.execute("""
-            SELECT a.sku, a.name, a.einheit, l.code AS platz, b.menge
-            FROM bestaende b
-            JOIN artikel a ON b.artikel_id = a.id
-            JOIN lagerplaetze l ON b.lagerplatz_id = l.id
-            ORDER BY a.sku, l.code
-        """).fetchall()
-
-    print("\n--- AKTUELLE LAGERBESTÄNDE ---")
-    if not rows:
-      print("Keine Bestände im Lager vorhanden.")
-      return
-    print(f"\t{'SKU':<30} | {'Artikel':<60} | {'Lagerplatz':<20} | {'Menge':<10}")
-    print(f'\t{"-" * 100}')
-    for r in rows:
-      print(
-          f"\t{r['sku']:<30} | {r['name']:<60} | {r['platz']:<20} |"
-          f" {r['menge']} {r['einheit']}\n"
-      )
+  def show_stock(self):
+    """
+    Shows all items that are in stock and its inner values:
+    sku, name, einheit, code / platz, menge
+    
+    Sorted by sku, code
+    """
+    
+    LC_GET_ITEMS = """
+          SELECT a.sku, a.name, a.einheit, l.code AS platz, b.menge
+          FROM bestaende b
+          JOIN artikel a ON b.artikel_id = a.id
+          JOIN lagerplaetze l ON b.lagerplatz_id = l.id
+          ORDER BY a.sku, l.code
+      """
       
-  def zeige_sortiment(self):
-    cursor = self.conn.cursor()
-    rows = cursor.execute("""
-            SELECT sku, name, einheit
-            FROM artikel
-            ORDER BY sku
-        """).fetchall()
+    rows = sql_execute(self.conn.cursor(),
+                LC_GET_ITEMS, SQLFetchTypes.ALL)
 
-    print("\n--- AKTUELLES LAGERSORTIMENT ---")
+    if not rows:
+      print("Kein Bestand vorhanden.")
+      return
+
+    print_table(
+      title="Lagerbestand",
+      header=["SKU", "Artikel", "Lagerplatz", "Menge", "Einheit"],
+      rows=rows,
+      spacings=[30, 60, 20, 10, 4],
+      alignments=["<", "<", "<", ">", "<"],
+      keys=['sku', 'name', 'platz', 'menge', 'einheit']
+    )
+ 
+  def show_collection(self):
+    """
+    Shows all items that are saved in the collection and its inner values:
+    sku, name, einheit
+    
+    Sorted by sku
+    """
+    
+    LC_GET_COLLECTION = """
+    SELECT sku, name, einheit
+    FROM artikel
+    ORDER BY sku
+    """
+    rows = sql_execute(self.conn.cursor(),
+                LC_GET_COLLECTION, SQLFetchTypes.ALL)
+
     if not rows:
       print("Kein Sortiment vorhanden.")
       return
-    print(f"{'SKU':<25} | {'Artikel':<25} | {'Einheit':<10}")
-    print("-" * 68)
-    for r in rows:
-      print(
-          f"{r['sku']:<25} | {r['name']:<25} | {r['einheit']}"
-      )
 
-  def pruefe_mindestbestaende(self):
-    cursor = self.conn.cursor()
-    rows = cursor.execute("""
+    print_table(
+      title="Lagersortiment",
+      header=["SKU", "Artikel", "Einheit"],
+      rows=rows,
+      spacings=[30, 60, 5],
+      alignments=["<", "<", "<"],
+      keys=['sku', 'name', 'einheit']
+    )
+
+  def check_minimum_stock_level(self):
+    """
+    Shows only items ( if `ist` < `soll`) and its inner values:
+    sku, name, einheit, mindestbestand, gesamt
+    """
+    LC_GET_ITEMS_WITZ_MIN_STOCK_LEVEL_NOT_OKAY = """
             SELECT a.sku, a.name, a.mindestbestand, a.einheit, COALESCE(SUM(b.menge), 0) AS gesamt
             FROM artikel a
             LEFT JOIN bestaende b ON a.id = b.artikel_id
             GROUP BY a.id
             HAVING gesamt < a.mindestbestand
-        """).fetchall()
+        """
+        
+    rows = sql_execute(self.conn.cursor(),
+                LC_GET_ITEMS_WITZ_MIN_STOCK_LEVEL_NOT_OKAY, SQLFetchTypes.ALL)
 
-    print("\n--- WARNUNG: UNTERSCHRITTENE MINDESTBESTÄNDE ---")
     if not rows:
       print("Alle Artikelbestände sind im grünen Bereich.")
       return
-    for r in rows:
-      print(
-          f"[!] {r['sku']} ({r['name']}): Ist = {r['gesamt']} {r['einheit']} |"
-          f" Soll (Min) = {r['mindestbestand']} {r['einheit']}"
-      )
 
+    print_table(
+      title="Mindestbestände unterschritten",
+      header=["SKU", "Artikel", "Ist", "Soll", "Einheit"],
+      rows=rows,
+      spacings=[30, 60, 7, 7, 5],
+      alignments=["<", "<", ">", ">", "<"],
+      keys=['sku', 'name', 'gesamt', 'mindestbestand', 'einheit']
+    )
+        
   def zeige_historie(self, limit=30):
     cursor = self.conn.cursor()
     rows = cursor.execute(
@@ -479,8 +593,6 @@ class LagerSystem:
       print(f'Lagerplatz ({code}) bleibt gesperrt -> Grund geändert')
     else:
       print('Keine Änderung vorgenommen')
-    
-
 
 def load_example_data(lager):
     return
@@ -497,7 +609,7 @@ def load_example_data(lager):
     lager.einlagern("EL-1002", "HR-A1", 20, "Erstbestand")
     lager.einlagern("KA-2050", "HR-B4", 250, "Lieferung Lapp Kabel")
     lager.umlagern("EL-1001", "WE-01", "HR-A1", 15, "Einlagerung ins Hauptregal")
-2
+
 
 def main_menu():
   l_is_new = not os.path.exists("lager.db")
@@ -538,17 +650,24 @@ def main_menu():
       
       while 1:
         
-        if option_menu(
-          'Lager',
-          [
-            "Einlagern",
-            "Auslagern",
-            "Umlagern"
-          ],
-          [einlagern,
-          auslagern,
-          umlagern]
-        ): break
+        try:
+          if option_menu(
+            'Lager',
+            [
+              "Einlagern",
+              "Auslagern",
+              "Umlagern"
+            ],
+            [einlagern,
+            auslagern,
+            umlagern]
+          ): break
+        except KeyboardInterrupt:
+          log(
+            'Keyboard Interupt. Kehre zum Lagermenü zurück',
+            [],
+            LogTypes.info
+          )
     
     def neu_oder_verwalten():
       def storage_location_lock():
@@ -568,60 +687,100 @@ def main_menu():
         ucon = input("Container: ")
         ucon = ucon if ucon else None
         lager.create_storage_location(code, beschr, ucon)
+        
+      def edit_storage_location():
+        code = input("Lagerplatz-Code: ")
+        cursor = lager.conn.cursor()
+        
+        beschr = input("Beschreibung: ")
+        ucon = input("Container: ")
+        locked= input('Gesperrt:')
       
       while 1:
-      
-        if option_menu(
-          'Neu oder Bearbeiten',
-          [
-            "Neuen Artikel anlegen",
-            "Neuen Lagerplatz anlegen",
-            "Lagerplatz sperren / entsperren"
-          ],
-          [create_article,
-          create_storage_location,
-          storage_location_lock]
-        ):
-          break
+        try:
+          if option_menu(
+            'Neu oder Bearbeiten',
+            [
+              "Neuen Artikel anlegen",
+              "Neuen Lagerplatz anlegen",
+              "Lagerplatz sperren / entsperren"
+            ],
+            [create_article,
+            create_storage_location,
+            storage_location_lock]
+          ):
+            break
+        except KeyboardInterrupt:
+          log(
+            'Keyboard Interupt. Kehre zum Neu oder Bearbeiten Menü zurück',
+            [],
+            LogTypes.info
+          )
     
     def information():
       while 1:
-      
-        if option_menu(
-          'Neu oder Bearbeiten',
-          [
-            "Bestände anzeigen",
-            "Mindestbestände prüfen",
-            "Bewegungshistorie anzeigen",
-            "Lagerplätze anzeigen",
-            "Sortiment anzeigen"
-          ],
-          [lager.zeige_bestaende,
-          lager.pruefe_mindestbestaende,
-          lager.zeige_historie,
-          lager.zeige_lagerplaetze,
-          lager.zeige_sortiment]
-        ):
-          break
+        try:
+          if option_menu(
+            'Information',
+            [
+              "Bestände anzeigen",
+              "Mindestbestände prüfen",
+              "Bewegungshistorie anzeigen",
+              "Lagerplätze anzeigen",
+              "Sortiment anzeigen"
+            ],
+            [lager.show_stock,
+            lager.check_minimum_stock_level,
+            lager.zeige_historie,
+            lager.show_storage_locations,
+            lager.show_collection]
+          ):
+            break
+        except KeyboardInterrupt:
+          log(
+            'Keyboard Interupt. Kehre zum Informationsmenü zurück',
+            [],
+            LogTypes.info
+          )
     
     while 1:
-      
-      if option_menu(
-        'Hauptmenü',
-        [
-          "Lagern",
-          "Neu anlegen / Bearbeiten",
-          "Information"
-        ],
-        [lagern,
-        neu_oder_verwalten,
-        information]
-      ):
-        break
+      try:
+        if option_menu(
+          'Hauptmenü',
+          [
+            "Lagern",
+            "Neu anlegen / Bearbeiten",
+            "Information"
+          ],
+          [lagern,
+          neu_oder_verwalten,
+          information]
+        ):
+          break
+      except KeyboardInterrupt:
+          log(
+            'Keyboard Interupt. Kehre zum Hauptmenü zurück',
+            [],
+            LogTypes.info
+          )
     
     print("Programm beendet.")
 
 
+
+daten = [
+    {"SKU": "EL-1001", "Artikel": "Schütz 24V AC/DC", "Einheit": "Stk"},
+    {"SKU": "EL-2049", "Artikel": "Kabel H07V-K 1,5mm² blau", "Einheit": "m"},
+    {"SKU": "EL-9999", "Artikel": "Sehr langer Artikelname für den Test", "Einheit": "Pack"},
+]
+
+print_table(
+    title="Lagerbestand",
+    header=["SKU", "Artikel", "Einheit"],
+    rows=daten,
+    spacings=[12, 26, 10],
+    alignments=["<", "<", "^"],  # links, links, zentriert
+)
 
 if __name__ == "__main__":
   main_menu()
