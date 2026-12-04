@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lagerverwaltung – Zentrale Übersicht</title>
+  <style>
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07);
+      --shadow-hover: 0 10px 22px -6px rgba(15, 23, 42, 0.12);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0.9rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.8rem;
+      color: var(--text-light);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid #a7f3d0;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.75rem 1.5rem 3rem;
+      flex: 1;
+    }
+
+    /* Hero / Welcome & Quick Search */
+    .hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1.5rem;
+      margin-bottom: 1.75rem;
+      flex-wrap: wrap;
+    }
+
+    .hero h1 {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.25rem;
+    }
+
+    .hero p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .quick-search {
+      position: relative;
+      min-width: 280px;
+      flex: 0 1 360px;
+    }
+
+    .quick-search input {
+      width: 100%;
+      padding: 0.65rem 0.9rem 0.65rem 2.4rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      font-size: 0.9rem;
+      color: var(--text-main);
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .quick-search input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .quick-search svg {
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      color: var(--text-light);
+      pointer-events: none;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-light);
+      margin-bottom: 0.35rem;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-foot {
+      margin-top: 0.35rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .kpi-foot.warn {
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    /* Section Titles */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .section-hint {
+      font-size: 0.8rem;
+      color: var(--text-light);
+    }
+
+    /* Module Launcher Grid */
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2.25rem;
+    }
+
+    .module-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.35rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .module-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+      border-color: var(--border-strong);
+    }
+
+    .module-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .module-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .module-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .theme-blue .module-icon { background: var(--primary-soft); color: var(--primary); }
+    .theme-emerald .module-icon { background: var(--emerald-soft); color: var(--emerald); }
+    .theme-indigo .module-icon { background: var(--indigo-soft); color: var(--indigo); }
+    .theme-amber .module-icon { background: var(--amber-soft); color: var(--amber); }
+
+    .kbd-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.5rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-light);
+    }
+
+    .module-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    .module-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+    }
+
+    .module-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: auto;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.9rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      flex: 1;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-emerald {
+      background: var(--emerald);
+      color: #ffffff;
+      flex: 1;
+    }
+    .btn-emerald:hover { background: #047857; }
+
+    .btn-indigo {
+      background: var(--indigo);
+      color: #ffffff;
+      flex: 1;
+    }
+    .btn-indigo:hover { background: #4338ca; }
+
+    .btn-amber {
+      background: var(--amber);
+      color: #ffffff;
+      flex: 1;
+    }
+    .btn-amber:hover { background: #b45309; }
+
+    .btn-sub {
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      border-color: var(--border);
+      font-size: 0.8rem;
+      padding: 0.45rem 0.7rem;
+    }
+    .btn-sub:hover {
+      background: #e2e8f0;
+    }
+
+    .file-tag {
+      display: block;
+      margin-top: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-light);
+    }
+
+    /* Lower Two-Column Panel */
+    .lower-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 900px) {
+      .lower-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 0.85rem;
+      margin-bottom: 0.85rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .panel-link {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .panel-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Activity Table */
+    .activity-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .activity-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+    }
+
+    .badge-type {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.18rem 0.5rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .badge-in { background: var(--emerald-soft); color: var(--emerald); }
+    .badge-out { background: var(--amber-soft); color: var(--amber); }
+    .badge-move { background: var(--primary-soft); color: var(--primary); }
+
+    .activity-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .activity-main {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .activity-meta {
+      font-size: 0.78rem;
+      color: var(--text-light);
+      font-family: var(--font-mono);
+    }
+
+    .activity-qty {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    /* Low Stock List */
+    .alert-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.65rem 0.75rem;
+      border-radius: var(--radius-md);
+      background: var(--danger-soft);
+      border: 1px solid #fecaca;
+      margin-bottom: 0.6rem;
+      font-size: 0.85rem;
+    }
+
+    .alert-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .alert-sku {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .alert-stock {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--danger);
+      white-space: nowrap;
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-surface);
+      padding: 1rem 1.5rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-light);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html" class="brand">
+        <div class="brand-badge">WMS</div>
+        <div>
+          <div class="brand-title">Technisches Lager &amp; Logistik</div>
+          <div class="brand-sub">Zentrale Modul-Steuerung</div>
+        </div>
+      </a>
+
+      <div class="topbar-actions">
+        <span class="status-pill">
+          <span class="status-dot"></span>
+          System bereit · Halle A &amp; B
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <h1>Lagerverwaltung – Hauptmenü</h1>
+        <p>Wähle ein Modul aus oder nutze die Tastenkürzel <strong>1–4</strong> für den Direktstart.</p>
+      </div>
+
+      <div class="quick-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="moduleFilter" placeholder="Modul oder Funktion filtern..." aria-label="Modul filtern" />
+      </div>
+    </section>
+
+    <!-- KPI Übersicht -->
+    <section class="kpi-grid" aria-label="Lager-Kennzahlen">
+      <div class="kpi-card">
+        <div class="kpi-label">Sortiment</div>
+        <div class="kpi-value">{{ show_item_amount }}</div>
+        <div class="kpi-foot">default</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Lagerplätze</div>
+        <div class="kpi-value">{{ storage_location_amount }}</div>
+        <div class="kpi-foot">default</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Buchungen Heute</div>
+        <div class="kpi-value">{{ bookings_today }}</div>
+        <div class="kpi-foot">default</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Meldebestand</div>
+        <div class="kpi-value">{{ minimum_stock_level_amount }}</div>
+        {% if minimum_stock_level_amount > 0 %}
+          <div class="kpi-foot warn">Nachbestellung erforderlich</div>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- Module -->
+    <div class="section-header">
+      <h2 class="section-title">Verfügbare Arbeitsbereiche</h2>
+      <span class="section-hint">Alle Seiten im gleichen Projektordner verknüpft</span>
+    </div>
+
+    <section class="modules-grid" id="modulesGrid">
+      <!-- 1. Lagerbestand -->
+      <article class="module-card theme-blue" data-keywords="lagerbestand übersicht produkte bestand suche filter">
+        <div>
+          <div class="module-top">
+            <div class="module-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+              </svg>
+            </div>
+            <span class="kbd-badge">Taste 1</span>
+          </div>
+          <h3 class="module-title">Lagerbestand &amp; Übersicht</h3>
+          <p class="module-desc">Gesamtes Sortiment einsehen, nach SKU oder Lagerort filtern und Bestände schnell korrigieren.</p>
+        </div>
+        <div>
+          <div class="module-actions">
+            <a href="lagerbestand.html" class="btn btn-primary" data-shortcut="1">Bestand öffnen &rarr;</a>
+          </div>
+          <span class="file-tag">Datei: lagerbestand.html</span>
+        </div>
+      </article>
+
+      <!-- 2. Artikel erstellen -->
+      <article class="module-card theme-emerald" data-keywords="artikel erstellen neu stammdaten sku etikett">
+        <div>
+          <div class="module-top">
+            <div class="module-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="12" y1="18" x2="12" y2="12"></line>
+                <line x1="9" y1="15" x2="15" y2="15"></line>
+              </svg>
+            </div>
+            <span class="kbd-badge">Taste 2</span>
+          </div>
+          <h3 class="module-title">Artikel anlegen</h3>
+          <p class="module-desc">Neue Artikelstammdaten erfassen, SKU automatisch generieren und Artikeletiketten prüfen.</p>
+        </div>
+        <div>
+          <div class="module-actions">
+            <a href="artikel-erstellen.html" class="btn btn-emerald" data-shortcut="2">Artikel erstellen &rarr;</a>
+          </div>
+          <span class="file-tag">Datei: artikel-erstellen.html</span>
+        </div>
+      </article>
+
+      <!-- 3. Lagerplatz erstellen -->
+      <article class="module-card theme-indigo" data-keywords="lagerplatz erstellen regal fach gang barcode">
+        <div>
+          <div class="module-top">
+            <div class="module-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+            </div>
+            <span class="kbd-badge">Taste 3</span>
+          </div>
+          <h3 class="module-title">Lagerplatz anlegen</h3>
+          <p class="module-desc">Neue Regalfächer, Palettenplätze oder Kleinteilebehälter definieren inklusive Barcode-Etikett.</p>
+        </div>
+        <div>
+          <div class="module-actions">
+            <a href="lagerplatz-erstellen.html" class="btn btn-indigo" data-shortcut="3">Lagerplatz erstellen &rarr;</a>
+          </div>
+          <span class="file-tag">Datei: lagerplatz-erstellen.html</span>
+        </div>
+      </article>
+
+      <!-- 4. Lagerbewegungen -->
+      <article class="module-card theme-amber" data-keywords="lagerbewegungen einlagern auslagern umlagern wareneingang warenausgang">
+        <div>
+          <div class="module-top">
+            <div class="module-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="17 1 21 5 17 9"></polyline>
+                <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                <polyline points="7 23 3 19 7 15"></polyline>
+                <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+              </svg>
+            </div>
+            <span class="kbd-badge">Taste 4</span>
+          </div>
+          <h3 class="module-title">Lagerbewegungen</h3>
+          <p class="module-desc">Wareneingänge, Warenausgänge und interne Platzwechsel mit Live-Bestandsvorschau buchen.</p>
+        </div>
+        <div>
+          <div class="module-actions">
+            <a href="lagerbewegungen.html" class="btn btn-amber" data-shortcut="4">Buchung starten &rarr;</a>
+            <a href="lagerbewegungen.html?mode=in" class="btn btn-sub">+ Einlagern</a>
+            <a href="lagerbewegungen.html?mode=out" class="btn btn-sub">&minus; Auslagern</a>
+            <a href="lagerbewegungen.html?mode=move" class="btn btn-sub">&harr; Umlagern</a>
+          </div>
+          <span class="file-tag">Datei: lagerbewegungen.html</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Untere Info-Panels -->
+    <section class="lower-grid">
+      <!-- Letzte Bewegungen -->
+      <div class="panel">
+        <div class="panel-head">
+          <h3 class="panel-title">Letzte Lagerbewegungen</h3>
+          <a href="lagerbewegungen.html" class="panel-link">Alle Buchungen &rarr;</a>
+        </div>
+        <div class="activity-list">
+          {% for activity in activitys %}
+          <div class="activity-item">
+            {% if activity['typ'] == 'EINLAGERUNG' %}
+            <span class="badge-type badge-in">{{ activity['typ']}}</span>
+            {% elif activity['typ'] == 'AUSLAGERUNG' %}
+            #<span class="badge-type badge-out">{{ activity['typ']}}</span>
+            {% elif activity['typ'] == 'UMLAGERUNG' %}
+            <span class="badge-type badge-move">{{ activity['typ']}}</span>
+            {% endif %}
+            
+            <div class="activity-info">
+              <div class="activity-main">{{activity['notiz']}}</div>
+              <div class="activity-meta">{{activity['sku']}} &middot; {{activity['von_platz']}} -> {{activity['nach_platz']}} &middot; {{activity['zeitstempel']}}</div>
+            </div>
+            <div class="activity-qty" style="color: var(--emerald);">{{activity['menge']}}</div>
+          </div>
+          {% endfor %}
+
+        </div>
+      </div>
+
+      <!-- Kritische Bestände -->
+      <div class="panel">
+        <div class="panel-head">
+          <h3 class="panel-title">Kritische Bestände</h3>
+          <a href="lagerbestand.html" class="panel-link">Im Bestand prüfen &rarr;</a>
+        </div>
+
+        {% for minimum_stock_level in minimum_stock_levels %}
+          <div class="alert-item">
+            <div>
+              <div class="alert-sku">{{minimum_stock_level['sku']}} &middot; {{minimum_stock_level['name']}}</div>
+              <div>{{minimum_stock_level['name']}}</div>
+            </div>
+            <div class="alert-stock">{{minimum_stock_level['gesamt']}} / {{minimum_stock_level['mindestbestand']}} </div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Lagerverwaltung Preset &middot; Alle HTML-Dateien im selben Verzeichnis ablegen (<code>index.html</code>, <code>lagerbestand.html</code>, <code>artikel-erstellen.html</code>, <code>lagerplatz-erstellen.html</code>, <code>lagerbewegungen.html</code>)
+  </footer>
+
+  <script>
+    // Live-Filter für Modulkarten
+    const filterInput = document.getElementById('moduleFilter');
+    const cards = document.querySelectorAll('.module-card');
+
+    filterInput.addEventListener('input', (e) => {
+      const term = e.target.value.trim().toLowerCase();
+      cards.forEach((card) => {
+        const text = (card.innerText + ' ' + card.dataset.keywords).toLowerCase();
+        card.style.display = text.includes(term) ? 'flex' : 'none';
+      });
+    });
+
+    // Tastenkürzel 1–4 für schnellen Modulstart (wenn kein Input fokussiert ist)
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement.tagName === 'INPUT') return;
+      const link = document.querySelector(`a[data-shortcut="${e.key}"]`);
+      if (link) {
+        window.location.href = link.getAttribute('href');
+      }
+    });
+  </script>
+</body>
+</html>
