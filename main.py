@@ -4,6 +4,16 @@ from datetime import datetime
 from typing import Callable, Any, Literal
 from src.Log import log, LogTypes
 from enum import Enum
+
+import io
+import barcode
+from barcode.writer import ImageWriter
+from reportlab.pdfgen import canvas
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.units import mm
+from reportlab.lib.utils import ImageReader
+from reportlab.lib import colors
+
 """
 ADD:
   Protokoll auf Liste schreiben und diese als DIN A4 exportieren
@@ -115,14 +125,12 @@ class SQLFetchTypes(Enum):
   ONE = 1
   MANY = 2
 
-def sql_execute(cursor_callback: sqlite3.Cursor, query: str, fetch_type: SQLFetchTypes) -> sqlite3.Cursor:
-  cursor = cursor_callback.execute(query)
+def sql_execute(cursor_callback: sqlite3.Cursor, query: str, fetch_type: SQLFetchTypes, parameters: tuple[Any] | None = None) -> sqlite3.Cursor:
+  cursor = cursor_callback.execute(query, parameters if parameters is not None else ())
   if fetch_type.value == 0: return cursor.fetchall()
   elif fetch_type.value == 1: return cursor.fetchone()
   elif fetch_type.value == 2: return cursor.fetchmany()
   else: raise NotImplementedError('SQLFetchTypes Error')
-
-
 
 class LagerSystem:
 
@@ -400,9 +408,6 @@ class LagerSystem:
       )
     except ValueError as e:
       print(f"[FEHLER] {e}")
-
-  def lagerplatz_verwalten(self, platz: str):
-    cursor = self.conn.cursor()
     
   def show_storage_locations(self):
     """
@@ -594,6 +599,102 @@ class LagerSystem:
     else:
       print('Keine Änderung vorgenommen')
 
+  def get_minimum_stock_levels(self):
+    LC_GET_ITEMS_WITZ_MIN_STOCK_LEVEL_NOT_OKAY_AMOUNT = """
+            SELECT a.sku, a.name, a.mindestbestand, a.einheit, COALESCE(SUM(b.menge), 0) AS gesamt
+            FROM artikel a
+            LEFT JOIN bestaende b ON a.id = b.artikel_id
+            GROUP BY a.id
+            HAVING gesamt < a.mindestbestand
+        """
+    rows = sql_execute(self.conn.cursor(),
+                LC_GET_ITEMS_WITZ_MIN_STOCK_LEVEL_NOT_OKAY_AMOUNT, SQLFetchTypes.ALL)
+    return rows
+
+  def get_minimum_stock_level_amount(self):
+    LC_GET_ITEMS_WITZ_MIN_STOCK_LEVEL_NOT_OKAY_AMOUNT = """
+            SELECT a.mindestbestand, COALESCE(SUM(b.menge), 0) AS gesamt
+            FROM artikel a
+            LEFT JOIN bestaende b ON a.id = b.artikel_id
+            GROUP BY a.id
+            HAVING gesamt < a.mindestbestand
+        """
+    rows = sql_execute(self.conn.cursor(),
+                LC_GET_ITEMS_WITZ_MIN_STOCK_LEVEL_NOT_OKAY_AMOUNT, SQLFetchTypes.ALL)
+    return len(rows)
+  
+  def get_history(self):
+    LC_GET_HISTORY = """SELECT * FROM bewegungen ORDER BY id DESC LIMIT ?"""
+    rows = sql_execute(self.conn.cursor(),
+                LC_GET_HISTORY, SQLFetchTypes.ALL,
+                (5,))
+    return rows
+
+  
+  def get_collection_amount(self):
+    LC_GET_COLLECTION_AMOUNT = """
+    SELECT id FROM artikel
+    """
+    rows = sql_execute(self.conn.cursor(),
+                LC_GET_COLLECTION_AMOUNT, SQLFetchTypes.ALL)
+    return len(rows)
+  
+  def get_storage_location_amount(self):
+    LC_GET_STORAGE_LOCATION_AMOUNT = """
+    SELECT id FROM lagerplaetze
+    """
+    rows = sql_execute(self.conn.cursor(),
+                LC_GET_STORAGE_LOCATION_AMOUNT, SQLFetchTypes.ALL)
+    return len(rows)
+  
+  @staticmethod
+  def create_barcode_a4_pdf(codes: list[str],
+    output_filename: str = "barcodes_din_a4.pdf",
+    barcode_type: str = "code128",
+    cols: int = 3,
+    rows: int = 8,
+    margin_x_mm: float = 10.0,
+    margin_y_mm: float = 12.0,
+    sort_codes: bool = True,
+    draw_cut_lines: bool = True,):
+    """
+    Generates Barcodes and sorts them into a Grid on DIN-A4-Pages. For Cutting out later.
+    """
+    if sort_codes:
+      codes = sorted(codes)
+    
+    
+    # init pdf-canvas(DIN-A4 210mm x 297mm)
+    c = canvas.Canvas(output_filename, pagesize=A4)
+    page_width, page_height = A4
+
+    margin_x = margin_x_mm * mm
+    margin_y = margin_y_mm * mm
+    
+    
+    # useable area and cell-size calc
+    usable_width = page_width - 2 * margin_x
+    usable_height = page_height - 2 * margin_y
+    cell_width = usable_width / cols
+    cell_height = usable_height / rows
+    
+    padding_x = 4 * mm
+    padding_y = 3 * mm
+    max_img_width = cell_width - 2 * padding_x
+    max_img_height = cell_height - 2 * padding_y
+    
+    barcode_class = barcode.get_barcode_class(barcode_type)
+
+    writer_options = {
+        "module_width": 0.3,  # mm
+        "module_height": 12.0,  # mm
+        "font_size": 10,
+        "text_distance": 3.5,
+        "quiet_zone": 2.0,  # white border left / right from the Barcode
+        "dpi": 300,
+    }
+    #! Weiter
+
 def load_example_data(lager):
     return
     print("Initialisiere Beispieldaten...")
@@ -610,7 +711,6 @@ def load_example_data(lager):
     lager.einlagern("KA-2050", "HR-B4", 250, "Lieferung Lapp Kabel")
     lager.umlagern("EL-1001", "WE-01", "HR-A1", 15, "Einlagerung ins Hauptregal")
 
-
 def main_menu():
   l_is_new = not os.path.exists("lager.db")
   lager = LagerSystem("lager.db")
@@ -623,8 +723,6 @@ def main_menu():
     print("       LAGER- & LOGISTIK-VERWALTUNG")
     print("       ©2026 by Justus Decker      ")
     print("==========================================")
-    
-    
     
     def lagern():
       
@@ -765,22 +863,6 @@ def main_menu():
           )
     
     print("Programm beendet.")
-
-
-
-daten = [
-    {"SKU": "EL-1001", "Artikel": "Schütz 24V AC/DC", "Einheit": "Stk"},
-    {"SKU": "EL-2049", "Artikel": "Kabel H07V-K 1,5mm² blau", "Einheit": "m"},
-    {"SKU": "EL-9999", "Artikel": "Sehr langer Artikelname für den Test", "Einheit": "Pack"},
-]
-
-print_table(
-    title="Lagerbestand",
-    header=["SKU", "Artikel", "Einheit"],
-    rows=daten,
-    spacings=[12, 26, 10],
-    alignments=["<", "<", "^"],  # links, links, zentriert
-)
 
 if __name__ == "__main__":
   main_menu()
