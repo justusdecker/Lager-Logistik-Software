@@ -60,26 +60,6 @@
       flex-direction: column;
     }
 
-    /* Header */
-    .topbar {
-      background: var(--bg-surface);
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 30;
-    }
-
-    .topbar-inner {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 0.9rem 1.5rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-
     .brand {
       display: flex;
       align-items: center;
@@ -549,39 +529,13 @@
       color: var(--danger);
       white-space: nowrap;
     }
-
-    /* Footer */
-    .footer {
-      border-top: 1px solid var(--border);
-      background: var(--bg-surface);
-      padding: 1rem 1.5rem;
-      text-align: center;
-      font-size: 0.8rem;
-      color: var(--text-light);
-    }
   </style>
+  <link rel="stylesheet" href="{{url_for('static', filename='header_footer.css')}}">
 </head>
 <body>
 
   <!-- Topbar -->
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a href="index.html" class="brand">
-        <div class="brand-badge">WMS</div>
-        <div>
-          <div class="brand-title">Technisches Lager &amp; Logistik</div>
-          <div class="brand-sub">Zentrale Modul-Steuerung</div>
-        </div>
-      </a>
-
-      <div class="topbar-actions">
-        <span class="status-pill">
-          <span class="status-dot"></span>
-          System bereit · Halle A &amp; B
-        </span>
-      </div>
-    </div>
-  </header>
+  {% include 'common/header.html' %}
 
   <main class="container">
     <!-- Hero -->
@@ -592,10 +546,7 @@
       </div>
 
       <div class="quick-search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
+        {% include 'assets/search.svg' %}
         <input type="text" id="moduleFilter" placeholder="Modul oder Funktion filtern..." aria-label="Modul filtern" />
       </div>
     </section>
@@ -638,11 +589,7 @@
         <div>
           <div class="module-top">
             <div class="module-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                <line x1="12" y1="22.08" x2="12" y2="12"></line>
-              </svg>
+              {% include 'assets/stock.svg' %}
             </div>
             <span class="kbd-badge">Taste 1</span>
           </div>
@@ -662,12 +609,7 @@
         <div>
           <div class="module-top">
             <div class="module-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
-                <line x1="12" y1="18" x2="12" y2="12"></line>
-                <line x1="9" y1="15" x2="15" y2="15"></line>
-              </svg>
+              {% include 'assets/create_article.svg' %}
             </div>
             <span class="kbd-badge">Taste 2</span>
           </div>
@@ -687,12 +629,7 @@
         <div>
           <div class="module-top">
             <div class="module-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="3" width="7" height="7"></rect>
-                <rect x="14" y="3" width="7" height="7"></rect>
-                <rect x="14" y="14" width="7" height="7"></rect>
-                <rect x="3" y="14" width="7" height="7"></rect>
-              </svg>
+              {% include 'assets/storage_location.svg' %}
             </div>
             <span class="kbd-badge">Taste 3</span>
           </div>
@@ -712,12 +649,7 @@
         <div>
           <div class="module-top">
             <div class="module-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="17 1 21 5 17 9"></polyline>
-                <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
-                <polyline points="7 23 3 19 7 15"></polyline>
-                <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
-              </svg>
+              {% include 'assets/inventory_movements.svg' %}
             </div>
             <span class="kbd-badge">Taste 4</span>
           </div>
@@ -786,9 +718,7 @@
     </section>
   </main>
 
-  <footer class="footer">
-    Lagerverwaltung Preset &middot; Alle HTML-Dateien im selben Verzeichnis ablegen (<code>index.html</code>, <code>lagerbestand.html</code>, <code>artikel-erstellen.html</code>, <code>lagerplatz-erstellen.html</code>, <code>lagerbewegungen.html</code>)
-  </footer>
+  {% include 'common/footer.html' %}
 
   <script>
     // Live-Filter für Modulkarten
