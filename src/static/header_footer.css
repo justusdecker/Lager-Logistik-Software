@@ -1,0 +1,127 @@
+:root {
+    /* Hintergrund- & Kartenflächen */
+      --bg-app: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-hover: #f8fafc;
+
+      /* Primärfarbe Indigo */
+      --color-indigo: #4f46e5;
+      --color-indigo-hover: #4338ca;
+      --color-indigo-soft: #eef2ff;
+      --color-indigo-border: #c7d2fe;
+
+      /* Modus 1: Einlagern (Smaragdgrün) */
+      --color-in: #059669;
+      --color-in-hover: #047857;
+      --color-in-soft: #ecfdf5;
+      --color-in-border: #a7f3d0;
+      --color-in-text: #065f46;
+
+      /* Modus 2: Auslagern (Bernstein / Amber) */
+      --color-out: #d97706;
+      --color-out-hover: #b45309;
+      --color-out-soft: #fffbeb;
+      --color-out-border: #fde68a;
+      --color-out-text: #92400e;
+
+      /* Modus 3: Umlagern (Violett) */
+      --color-move: #7c3aed;
+      --color-move-hover: #6d28d9;
+      --color-move-soft: #f5f3ff;
+      --color-move-border: #ddd6fe;
+      --color-move-text: #5b21b6;
+
+      /* Aktiver Modus-Akzent (Standard: Einlagern) */
+      --mode-accent: var(--color-in);
+      --mode-accent-hover: var(--color-in-hover);
+      --mode-soft: var(--color-in-soft);
+      --mode-border: var(--color-in-border);
+      --mode-text: var(--color-in-text);
+      --mode-focus: rgba(5, 150, 105, 0.22);
+
+      /* Textfarben */
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      /* Status- & Warnfarben */
+      --color-danger: #dc2626;
+      --color-danger-bg: #fee2e2;
+      --color-danger-border: #fecaca;
+      --color-danger-text: #b91c1c;
+
+      --color-warning: #d97706;
+      --color-warning-bg: #fef3c7;
+      --color-warning-border: #fde68a;
+      --color-warning-text: #b45309;
+
+      /* Rahmen, Schatten & Radien */
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.14);
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-full: 9999px;
+
+      /* Typografie & Layout */
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --container-max: 1400px;
+      --transition: 0.18s ease-in-out;
+
+}
+/* ==========================================================================
+       3. TOP-HEADER & SCHNELLAKTIONEN
+       ========================================================================== */
+    .topbar {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 0;
+      margin-bottom: 24px;
+    }
+
+    .topbar-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: left;
+      gap: 12px;
+      padding-left: 12px;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      text-decoration: none;
+    }
+
+    .brand-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      background-color: var(--color-indigo);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+.footer {
+    border-top: 1px solid var(--border);
+    background: var(--bg-surface);
+    padding: 1rem 1.5rem;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-light);
+}
