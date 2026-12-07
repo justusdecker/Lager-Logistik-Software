@@ -5,14 +5,14 @@ from typing import Callable, Any, Literal
 from src.Log import log, LogTypes
 from enum import Enum
 
-import io
-import barcode
-from barcode.writer import ImageWriter
-from reportlab.pdfgen import canvas
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.units import mm
-from reportlab.lib.utils import ImageReader
-from reportlab.lib import colors
+# import io
+# import barcode
+# from barcode.writer import ImageWriter
+# from reportlab.pdfgen import canvas
+# from reportlab.lib.pagesizes import A4
+# from reportlab.lib.units import mm
+# from reportlab.lib.utils import ImageReader
+# from reportlab.lib import colors
 
 """
 ADD:
@@ -36,6 +36,27 @@ ADD:
   
   
 """
+
+"""
+ARTIKEL:
+  Kategorie
+  Code128-Barcode
+  EK-Preis
+  MwSt. Satz
+  Währung
+KATEGORIE:
+  id
+  name
+HERSTELLER:
+  id
+  name
+Basiseinheit:
+  id
+  name
+  short
+
+"""
+
 
 def option_menu(p_title: str,
                 p_options: list[str],
@@ -139,6 +160,9 @@ class LagerSystem:
     self.conn = sqlite3.connect(self.db_name)
     self.conn.row_factory = sqlite3.Row
     self.create_tables()
+  
+  def quit(self):
+    self.conn.close()
 
   def create_tables(self):
     
@@ -150,9 +174,19 @@ class LagerSystem:
                 sku TEXT UNIQUE NOT NULL,
                 name TEXT NOT NULL,
                 einheit TEXT DEFAULT 'Stk',
-                mindestbestand INTEGER DEFAULT 0
+                mindestbestand INTEGER DEFAULT 0,
+                kategorie TEXT,
+                barcode TEXT,
+                preis INTEGER,
+                image_url TEXT
             )
         """)
+    
+    # cursor.execute("""
+    #                ALTER TABLE artikel
+    #                ADD hersteller TEXT
+
+    #                """)
     # Lagerplätze
     cursor.execute("""
             CREATE TABLE IF NOT EXISTS lagerplaetze (
@@ -192,13 +226,21 @@ class LagerSystem:
         """)
     self.conn.commit()
 
-  def create_article(self, sku, name, einheit="Stk", mindestbestand=0):
+  def create_article(self, 
+                     sku, 
+                     name, 
+                     einheit="Stk", 
+                     mindestbestand=0,
+                     barcode = None,
+                     kategorie = None,
+                     preis = 0,
+                     hersteller = None):
     try:
       cursor = self.conn.cursor()
       cursor.execute(
-          "INSERT INTO artikel (sku, name, einheit, mindestbestand) VALUES (?,"
-          " ?, ?, ?)",
-          (sku.upper(), name, einheit, mindestbestand),
+          "INSERT INTO artikel (sku, name, einheit, mindestbestand, barcode, kategorie, preis, hersteller) VALUES (?,"
+          " ?, ?, ?, ?, ?, ?, ?)",
+          (sku.upper(), name, einheit, mindestbestand, barcode, kategorie, int(preis * 100), hersteller),
       )
       self.conn.commit()
       log(
@@ -647,52 +689,52 @@ class LagerSystem:
                 LC_GET_STORAGE_LOCATION_AMOUNT, SQLFetchTypes.ALL)
     return len(rows)
   
-  @staticmethod
-  def create_barcode_a4_pdf(codes: list[str],
-    output_filename: str = "barcodes_din_a4.pdf",
-    barcode_type: str = "code128",
-    cols: int = 3,
-    rows: int = 8,
-    margin_x_mm: float = 10.0,
-    margin_y_mm: float = 12.0,
-    sort_codes: bool = True,
-    draw_cut_lines: bool = True,):
-    """
-    Generates Barcodes and sorts them into a Grid on DIN-A4-Pages. For Cutting out later.
-    """
-    if sort_codes:
-      codes = sorted(codes)
+  # @staticmethod
+  # def create_barcode_a4_pdf(codes: list[str],
+    # output_filename: str = "barcodes_din_a4.pdf",
+    # barcode_type: str = "code128",
+    # cols: int = 3,
+    # rows: int = 8,
+    # margin_x_mm: float = 10.0,
+    # margin_y_mm: float = 12.0,
+    # sort_codes: bool = True,
+    # draw_cut_lines: bool = True,):
+    # """
+    # Generates Barcodes and sorts them into a Grid on DIN-A4-Pages. For Cutting out later.
+    # """
+    # if sort_codes:
+    #   codes = sorted(codes)
     
     
-    # init pdf-canvas(DIN-A4 210mm x 297mm)
-    c = canvas.Canvas(output_filename, pagesize=A4)
-    page_width, page_height = A4
+    # # init pdf-canvas(DIN-A4 210mm x 297mm)
+    # c = canvas.Canvas(output_filename, pagesize=A4)
+    # page_width, page_height = A4
 
-    margin_x = margin_x_mm * mm
-    margin_y = margin_y_mm * mm
+    # margin_x = margin_x_mm * mm
+    # margin_y = margin_y_mm * mm
     
     
-    # useable area and cell-size calc
-    usable_width = page_width - 2 * margin_x
-    usable_height = page_height - 2 * margin_y
-    cell_width = usable_width / cols
-    cell_height = usable_height / rows
+    # # useable area and cell-size calc
+    # usable_width = page_width - 2 * margin_x
+    # usable_height = page_height - 2 * margin_y
+    # cell_width = usable_width / cols
+    # cell_height = usable_height / rows
     
-    padding_x = 4 * mm
-    padding_y = 3 * mm
-    max_img_width = cell_width - 2 * padding_x
-    max_img_height = cell_height - 2 * padding_y
+    # padding_x = 4 * mm
+    # padding_y = 3 * mm
+    # max_img_width = cell_width - 2 * padding_x
+    # max_img_height = cell_height - 2 * padding_y
     
-    barcode_class = barcode.get_barcode_class(barcode_type)
+    # barcode_class = barcode.get_barcode_class(barcode_type)
 
-    writer_options = {
-        "module_width": 0.3,  # mm
-        "module_height": 12.0,  # mm
-        "font_size": 10,
-        "text_distance": 3.5,
-        "quiet_zone": 2.0,  # white border left / right from the Barcode
-        "dpi": 300,
-    }
+    # writer_options = {
+    #     "module_width": 0.3,  # mm
+    #     "module_height": 12.0,  # mm
+    #     "font_size": 10,
+    #     "text_distance": 3.5,
+    #     "quiet_zone": 2.0,  # white border left / right from the Barcode
+    #     "dpi": 300,
+    # }
     #! Weiter
 
 def load_example_data(lager):
