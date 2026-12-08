@@ -3,7 +3,7 @@ from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from main import LagerSystem
-from src.constants.presets import units, categoryPrefixes
+from src.constants.presets import units, categoryPrefixes, storage_location_types
 
 
 class ServerSide:
@@ -27,7 +27,7 @@ class ServerSide:
     @app.route('/create/item',methods = [GET, POST])
     def create_item():
         lager = LagerSystem("lager.db")
-        print('test')
+
         if request.method.upper() == POST:
             print(request.form)
             
@@ -52,5 +52,25 @@ class ServerSide:
         lager.quit()
         return template
 
+    @app.route('/create/storage_location',methods = [GET, POST])
+    def create_storage_location():
+        lager = LagerSystem("lager.db")
+
+        if request.method.upper() == POST:
+            print(request.form)
+            data = request.form
+            lager.create_storage_location(
+                code = data['binCodeInput'],
+                beschreibung=data['notesInput'],
+                ucontainer=data['uConSelect'],
+                type = data['binType'],
+                gesperrt = '' if data['statusSelect'] == 'active' else data['statusSelect']
+            )
+            
+        template = render_template('create_storage_location.html',
+                                   storage_location_types= storage_location_types,
+                                   storage_locations = lager.get_storage_locations())
+        lager.quit()
+        return template
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///lager.sqlite"
 app.run(host='0.0.0.0',port=5000,debug=True)
