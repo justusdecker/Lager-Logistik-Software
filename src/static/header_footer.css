@@ -85,6 +85,8 @@
       border-bottom: 1px solid var(--border-color);
       padding: 12px 0;
       margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
     }
 
     .topbar-inner {
