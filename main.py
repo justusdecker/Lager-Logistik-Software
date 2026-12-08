@@ -681,6 +681,14 @@ class LagerSystem:
                 LC_GET_COLLECTION_AMOUNT, SQLFetchTypes.ALL)
     return len(rows)
   
+  def get_storage_locations(self):
+    LC_GET_STORAGE_LOCATION_AMOUNT = """
+    SELECT * FROM lagerplaetze
+    """
+    rows = sql_execute(self.conn.cursor(),
+                LC_GET_STORAGE_LOCATION_AMOUNT, SQLFetchTypes.ALL)
+    return rows
+  
   def get_storage_location_amount(self):
     LC_GET_STORAGE_LOCATION_AMOUNT = """
     SELECT id FROM lagerplaetze
@@ -819,7 +827,19 @@ def main_menu():
         name = input("Artikelbezeichnung: ")
         einheit = input("Einheit (Stk/m/kg) [Stk]: ") or "Stk"
         min_b = int(input("Mindestbestand [0]: ") or 0)
-        lager.create_article(sku, name, einheit, min_b)
+        barcode = input('Barcode (z.B. Code128, EAN13): ')
+        kategorie = input('Kategorie (Werkzeug[WZ]...): ')
+        preis = float(input('Preis je Einheit') or "0")
+        hersteller = input('Hersteller (WAGO, SIEMENS, ...): ')
+        lager.create_article(
+          sku, 
+          name, 
+          einheit, 
+          min_b,
+          barcode,
+          kategorie,
+          preis,
+          hersteller)
       
       def create_storage_location():
         code = input("Lagerplatz-Code (z.B. HR-C2): ")
