@@ -961,29 +961,45 @@
             </div>
 
             <div class="card-body">
-              <div class="grid-2">
-                <div class="form-group">
-                <label class="form-label" for="hallSelect">
-                  <span>Lagerhalle / Bereich <span class="required-star">*</span></span>
-                  <span class="label-hint">Bestimmt das Präfix des Lagerplatz-Codes</span>
+             <div class="form-group">
+                <label class="form-label" for="binCodeInput">
+                  <span>Lagerplatz-Code (Barcode-ID) <span class="required-star">*</span></span>
+                  <span class="label-hint">Automatisch aus Koordinaten gebildet, manuell anpassbar</span>
                 </label>
-                <select id="hallSelect" name="hallSelect" class="form-control" required>
-                  {% for storage_location in storage_locations %}
-                  <option value="{{storage_location.code}}">{{storage_location.code}} in ({{storage_location.uebergeordneter_container}}) {% if storage_location.gesperrt %}🔒{%endif%}</option>
-                  {% endfor %}
-                </select>
-
-                
+                <div class="input-group" id="binCodeGroup">
+                  <input
+                    type="text"
+                    id="binCodeInput"
+                    name="binCodeInput"
+                    class="form-control mono"
+                    value="B-01-04-02"
+                    required
+                  />
+                </div>
+                <span class="error-msg">Bitte einen gültigen Lagerplatz-Code angeben.</span>
               </div>
-              <div class="form-group">
-                  <label class="form-label" for="statusSelect">
-                    <span>Lagerplatz-Status</span>
-                  </label>
-                  <select id="statusSelect" name="statusSelect" class="form-control">
-                    <option value="active" selected>Frei / Aktiv (Buchbar)</option>
-                    <option value="reserved">Reserviert (Projekt / Wareneingang)</option>
-                    <option value="blocked">Gesperrt / Wartung</option>
-                  </select>
+              <div class="grid-2">
+                
+                <div class="form-group">
+                    <label class="form-label" for="statusSelect">
+                      <span>Lagerplatz-Status</span>
+                    </label>
+                    <select id="statusSelect" name="statusSelect" class="form-control">
+                      <option value="active" selected>Frei / Aktiv (Buchbar)</option>
+                      <option value="reserved">Reserviert (Projekt / Wareneingang)</option>
+                      <option value="blocked">Gesperrt / Wartung</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="statusSelect">
+                      <span>Übergeordneter Container</span>
+                    </label>
+                    <select id="uConSelect" name="uConSelect" class="form-control">
+
+                      {% for storage_location in storage_locations %}
+                      <option value="{{storage_location.code}}">{{storage_location.code}}{% if storage_location.gesperrt %}🔒{% endif %}</option>
+                      {% endfor %}
+                    </select>
                 </div>
               </div>
 
