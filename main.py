@@ -183,8 +183,8 @@ class LagerSystem:
         """)
     
     # cursor.execute("""
-    #                ALTER TABLE artikel
-    #                ADD hersteller TEXT
+    #                ALTER TABLE lagerplaetze
+    #                ADD type TEXT
 
     #                """)
     # Lagerplätze
@@ -195,6 +195,7 @@ class LagerSystem:
                 beschreibung TEXT
                 uebergeordneter_container TEXT
                 gesperrt TEXT
+                type TEXT
             )
         """)
     # cursor.execute("""
@@ -252,7 +253,12 @@ class LagerSystem:
     except sqlite3.IntegrityError:
       print(f"[FEHLER] Artikel mit SKU '{sku.upper()}' existiert bereits.")
 
-  def create_storage_location(self, code, beschreibung="", ucontainer=None):
+  def create_storage_location(self, 
+                              code, 
+                              beschreibung="", 
+                              ucontainer=None,
+                              type = None,
+                              gesperrt = None):
     try:
       cursor = self.conn.cursor()
       if ucontainer is not None: 
@@ -265,8 +271,8 @@ class LagerSystem:
           return
       
       cursor.execute(
-          "INSERT INTO lagerplaetze (code, beschreibung, uebergeordneter_container) VALUES (?, ?, ?)",
-          (code.upper(), beschreibung, ucontainer),
+          "INSERT INTO lagerplaetze (code, beschreibung, uebergeordneter_container, type, gesperrt) VALUES (?, ?, ?, ?, ?)",
+          (code.upper(), beschreibung, ucontainer, type, gesperrt),
       )
       self.conn.commit()
       print(f"[OK] Lagerplatz '{code.upper()}' angelegt.")
