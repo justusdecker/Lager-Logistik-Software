@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lagerplatz erstellen – Lagerverwaltung</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN-VARIABLEN (:root) – Industrielles Lager-Designsystem
+       ========================================================================== */
+    :root {
+      /* Hintergrund- & Kartenflächen */
+      --bg-app: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-hover: #f8fafc;
+
+      /* Primärfarbe Indigo (#4f46e5) & Abstufungen */
+      --color-primary: #4f46e5;
+      --color-primary-hover: #4338ca;
+      --color-primary-soft: #eef2ff;
+      --color-primary-border: #c7d2fe;
+
+      /* Textfarben */
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      /* Status- & Feedbackfarben */
+      --color-success: #16a34a;
+      --color-success-bg: #dcfce7;
+      --color-success-text: #15803d;
+
+      --color-warning: #d97706;
+      --color-warning-bg: #fef3c7;
+      --color-warning-text: #b45309;
+
+      --color-danger: #dc2626;
+      --color-danger-bg: #fee2e2;
+      --color-danger-text: #b91c1c;
+
+      /* Rahmen, Schatten & Radien */
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --border-focus: rgba(79, 70, 229, 0.25);
+
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.14);
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-full: 9999px;
+
+      /* Typografie & Layout */
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --container-max: 1360px;
+      --transition: 0.18s ease-in-out;
+    }
+
+    /* ==========================================================================
+       2. BASIS-RESET & GRUNDLAYOUT
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 96px;
+    }
+
+    .container {
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* ==========================================================================
+       3. TOP-NAVIGATIONSLEISTE & BREADCRUMB
+       ========================================================================== */
+    .topbar {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 0;
+      margin-bottom: 24px;
+    }
+
+    .topbar-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-and-crumb {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text-main);
+      text-decoration: none;
+    }
+
+    .brand-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius-sm);
+      background-color: var(--color-primary);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 18px;
+      background-color: var(--border-color);
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .breadcrumb a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color var(--transition);
+    }
+
+    .breadcrumb a:hover {
+      color: var(--color-primary);
+    }
+
+    /* ==========================================================================
+       4. SEITENKOPF (HEADER)
+       ========================================================================== */
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .page-title-group h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      background-color: var(--color-primary-soft);
+      color: var(--color-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .page-title-group p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ==========================================================================
+       5. ZWEI-SPALTEN-HAUPTLAYOUT
+       ========================================================================== */
+    .layout-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .form-sections {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Karten-Komponente */
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background-color: #fcfdfe;
+    }
+
+    .card-header-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--radius-full);
+      background-color: var(--color-primary-soft);
+      color: var(--color-primary);
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-header h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .card-header-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .card-body {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* ==========================================================================
+       6. FORMULAR-ELEMENTE & RASTER
+       ========================================================================== */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .required-star {
+      color: var(--color-danger);
+      margin-left: 2px;
+    }
+
+    .label-hint {
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      color: var(--text-main);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .form-control.mono {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px var(--border-focus);
+    }
+
+    .form-control.is-invalid {
+      border-color: var(--color-danger);
+      background-color: #fffafa;
+    }
+
+    textarea.form-control {
+      resize: vertical;
+      min-height: 76px;
+    }
+
+    .error-msg {
+      font-size: 0.75rem;
+      color: var(--color-danger);
+      font-weight: 500;
+      display: none;
+    }
+
+    .form-control.is-invalid + .error-msg,
+    .input-group.has-error + .error-msg {
+      display: block;
+    }
+
+    /* Input-Gruppe (Lagerplatz-Code + Sync-Button oder Suffix) */
+    .input-group {
+      display: flex;
+      align-items: stretch;
+      width: 100%;
+    }
+
+    .input-group .form-control {
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+      flex: 1;
+    }
+
+    .input-group-btn {
+      padding: 0 14px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--color-primary);
+      background-color: var(--color-primary-soft);
+      border: 1px solid var(--border-color);
+      border-left: none;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background-color var(--transition);
+    }
+
+    .input-group-btn:hover {
+      background-color: #e0e7ff;
+    }
+
+    .input-suffix {
+      padding: 0 11px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-left: none;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* ==========================================================================
+       7. VISUELLE TYP-KARTEN (RADIO-BUTTONS FÜR LAGERPLATZ-TYP)
+       ========================================================================== */
+    .type-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
+    .type-option {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .type-option input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .type-card {
+      height: 100%;
+      padding: 13px 14px;
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: all var(--transition);
+    }
+
+    .type-option:hover .type-card {
+      border-color: var(--border-strong);
+      background-color: var(--bg-hover);
+    }
+
+    .type-option input:checked + .type-card {
+      border-color: var(--color-primary);
+      background-color: var(--color-primary-soft);
+      box-shadow: 0 0 0 1px var(--color-primary);
+    }
+
+    .type-option input:focus-visible + .type-card {
+      box-shadow: 0 0 0 3px var(--border-focus);
+    }
+
+    .type-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text-secondary);
+    }
+
+    .type-option input:checked + .type-card .type-card-top {
+      color: var(--color-primary);
+    }
+
+    .type-check-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+    }
+
+    .type-option input:checked + .type-card .type-check-dot {
+      border-color: var(--color-primary);
+      background: var(--color-primary);
+    }
+
+    .type-option input:checked + .type-card .type-check-dot::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ffffff;
+    }
+
+    .type-card-title {
+      font-size: 0.825rem;
+      font-weight: 600;
+      color: var(--text-main);
+      line-height: 1.3;
+    }
+
+    .type-card-desc {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    /* ==========================================================================
+       8. RECHTE SPALTE: LIVE-REGALETIKETT & ZULETZT ANGELEGTE PLÄTZE
+       ========================================================================== */
+    .preview-column {
+      position: sticky;
+      top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .label-preview-wrapper {
+      background-color: var(--bg-subtle);
+      padding: 18px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border-strong);
+    }
+
+    /* Physisches Regal-Etikett */
+    .bin-label {
+      background-color: #ffffff;
+      border: 2px solid #0f172a;
+      border-radius: 6px;
+      padding: 16px;
+      color: #0f172a;
+      box-shadow: var(--shadow-md);
+    }
+
+    .bin-label-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1.5px solid #0f172a;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .bin-hall-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .bin-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      text-transform: uppercase;
+    }
+
+    .bin-status-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .status-active { background: var(--color-success-bg); color: var(--color-success-text); }
+    .status-active .dot { background: var(--color-success); }
+
+    .status-blocked { background: var(--color-danger-bg); color: var(--color-danger-text); }
+    .status-blocked .dot { background: var(--color-danger); }
+
+    .status-reserved { background: var(--color-warning-bg); color: var(--color-warning-text); }
+    .status-reserved .dot { background: var(--color-warning); }
+
+    /* Großer Lagerplatz-Code */
+    .bin-code-display {
+      font-family: var(--font-mono);
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-align: center;
+      padding: 10px 8px;
+      background-color: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      margin-bottom: 12px;
+      color: #0f172a;
+    }
+
+    .bin-specs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 12px;
+      font-size: 0.76rem;
+    }
+
+    .bin-spec-item span {
+      display: block;
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .bin-spec-item strong {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .bin-spec-item strong.mono {
+      font-family: var(--font-mono);
+    }
+
+    /* Realistischer CSS/SVG-Regalbarcode */
+    .barcode-container {
+      text-align: center;
+    }
+
+    .css-barcode {
+      height: 44px;
+      width: 100%;
+      border-radius: 2px;
+      background-image: repeating-linear-gradient(
+        to right,
+        #0f172a 0px, #0f172a 3px,
+        transparent 3px, transparent 5px,
+        #0f172a 5px, #0f172a 6px,
+        transparent 6px, transparent 9px,
+        #0f172a 9px, #0f172a 13px,
+        transparent 13px, transparent 15px,
+        #0f172a 15px, #0f172a 17px,
+        transparent 17px, transparent 21px,
+        #0f172a 21px, #0f172a 25px,
+        transparent 25px, transparent 27px,
+        #0f172a 27px, #0f172a 28px,
+        transparent 28px, transparent 32px
+      );
+    }
+
+    .barcode-caption {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.18em;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    /* Kapazitäts-Check Infoleiste */
+    .capacity-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background-color: var(--color-primary-soft);
+      border: 1px solid var(--color-primary-border);
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      color: var(--text-main);
+    }
+
+    .capacity-summary strong {
+      font-family: var(--font-mono);
+      color: var(--color-primary);
+    }
+
+    /* Liste der zuletzt angelegten Lagerplätze */
+    .recent-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .recent-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface);
+      transition: border-color var(--transition), background-color var(--transition);
+    }
+
+    .recent-item:hover {
+      border-color: var(--color-primary-border);
+      background-color: var(--bg-hover);
+    }
+
+    .recent-code {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .recent-meta {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .btn-template {
+      padding: 5px 10px;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--color-primary);
+      background-color: var(--color-primary-soft);
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all var(--transition);
+    }
+
+    .btn-template:hover {
+      background-color: var(--color-primary);
+      color: #ffffff;
+    }
+
+    /* ==========================================================================
+       9. BUTTONS & FIXIERTE AKTIONSLEISTE
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all var(--transition);
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background-color: var(--color-primary);
+      color: #ffffff;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--color-primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-indigo-outline {
+      background-color: var(--color-primary-soft);
+      color: var(--color-primary);
+      border-color: var(--color-primary-border);
+    }
+
+    .btn-indigo-outline:hover {
+      background-color: #e0e7ff;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-surface);
+      color: var(--text-secondary);
+      border-color: var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+    }
+
+    .action-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background-color: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border-color);
+      padding: 14px 20px;
+      z-index: 900;
+      box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .action-bar-inner {
+      max-width: var(--container-max);
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .action-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* ==========================================================================
+       10. TOAST-BENACHRICHTIGUNG
+       ========================================================================== */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 1100;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background-color: #0f172a;
+      color: #ffffff;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      max-width: 390px;
+      border-left: 4px solid var(--color-success);
+      animation: slideIn 0.25s ease-out;
+    }
+
+    .toast.toast-error {
+      border-left-color: var(--color-danger);
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(24px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .toast-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .toast-desc {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    /* ==========================================================================
+       11. RESPONSIVE DESIGN
+       ========================================================================== */
+    @media (max-width: 1024px) {
+      .layout-grid {
+        grid-template-columns: 1fr;
+      }
+      .preview-column {
+        position: static;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .action-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast-Benachrichtigungen -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- ==================== TOP-NAVIGATIONSLEISTE ==================== -->
+  <nav class="topbar" aria-label="Hauptnavigation">
+    <div class="container topbar-inner">
+      <div class="brand-and-crumb">
+        <a href="lagerbestand.html" class="brand-badge">
+          <span class="brand-dot">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+              <path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>
+            </svg>
+          </span>
+          GLLS
+        </a>
+
+        <span class="divider-v"></span>
+
+        <div class="breadcrumb">
+          <a href="lagerbestand.html">Lagerübersicht</a>
+          <span>/</span>
+          <a href="#">Lagerstruktur</a>
+          <span>/</span>
+          <span aria-current="page">Neuer Lagerplatz</span>
+        </div>
+      </div>
+
+      <a href="lagerbestand.html" class="btn btn-secondary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+        </svg>
+        Zurück zur Übersicht
+      </a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- ==================== SEITENKOPF ==================== -->
+    <header class="page-header">
+      <div class="page-title-group">
+        <h1>
+          <span class="title-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          </span>
+          Neuen Lagerplatz anlegen
+        </h1>
+        <p>Definieren Sie Lagerkoordinaten, Regaltyp, Traglasten und druckfertige Stellplatz-Barcodes.</p>
+      </div>
+    </header>
+
+    <!-- ==================== ZWEI-SPALTEN-LAYOUT ==================== -->
+    <form id="createBinForm" novalidate method="post">
+      <div class="layout-grid">
+
+        <!-- LINKE SPALTE: FORMULAR -->
+        <div class="form-sections">
+
+          <!-- SEKTION 1: STANDORT & HIERARCHIE -->
+          <section class="card" aria-labelledby="secLocationTitle">
+            <div class="card-header">
+              <div class="card-header-title">
+                <span class="step-badge">1</span>
+                <h2 id="secLocationTitle">Standort &amp; Hierarchie</h2>
+              </div>
+              <span class="card-header-sub">Topologie-Koordinaten</span>
+            </div>
+
+            <div class="card-body">
+              <div class="grid-2">
+                <div class="form-group">
+                <label class="form-label" for="hallSelect">
+                  <span>Lagerhalle / Bereich <span class="required-star">*</span></span>
+                  <span class="label-hint">Bestimmt das Präfix des Lagerplatz-Codes</span>
+                </label>
+                <select id="hallSelect" name="hallSelect" class="form-control" required>
+                  {% for storage_location in storage_locations %}
+                  <option value="{{storage_location.code}}">{{storage_location.code}} in ({{storage_location.uebergeordneter_container}}) {% if storage_location.gesperrt %}🔒{%endif%}</option>
+                  {% endfor %}
+                </select>
+
+                
+              </div>
+              <div class="form-group">
+                  <label class="form-label" for="statusSelect">
+                    <span>Lagerplatz-Status</span>
+                  </label>
+                  <select id="statusSelect" name="statusSelect" class="form-control">
+                    <option value="active" selected>Frei / Aktiv (Buchbar)</option>
+                    <option value="reserved">Reserviert (Projekt / Wareneingang)</option>
+                    <option value="blocked">Gesperrt / Wartung</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Bemerkung -->
+              <div class="form-group">
+                <label class="form-label" for="notesInput">
+                  <span>Bemerkung / Einlagerungshinweise</span>
+                </label>
+                <textarea
+                  id="notesInput"
+                  name="notesInput"
+                  class="form-control"
+                  placeholder="z. B. Nur für empfindliche Elektronik, Greifhöhe beachten, kein Stapeln..."
+                ></textarea>
+              </div>
+            </div>
+          </section>
+
+          <!-- SEKTION 2: LAGERPLATZ-TYP & EIGENSCHAFTEN -->
+          <section class="card" aria-labelledby="secPropsTitle">
+            <div class="card-header">
+              <div class="card-header-title">
+                <span class="step-badge">2</span>
+                <h2 id="secPropsTitle">Lagerplatz-Typ &amp; Eigenschaften</h2>
+              </div>
+              <span class="card-header-sub">Physische Parameter &amp; Status</span>
+            </div>
+
+            <div class="card-body">
+              <!-- Visuelle Typ-Karten -->
+              <div class="form-group">
+                <label class="form-label">
+                  <span>Lagerplatz-Typ <span class="required-star">*</span></span>
+                </label>
+                <div class="type-cards-grid" id="binTypeRadios" name="binTypeRadios">
+                  {% for type in storage_location_types %}
+                  <label class="type-option">
+                    <input type="radio" name="binType" value="{{type.title}}" data-load="150" data-w="100" data-d="50" data-h="40" checked />
+                    <div class="type-card">
+                      <div class="type-card-top">
+                        {% include type.svg_src %}
+                        <span class="type-check-dot"></span>
+                      </div>
+                      <div class="type-card-title">{{type.title}}</div>
+                      <div class="type-card-desc">{{type.desc}}</div>
+                    </div>
+                  </label>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- RECHTE SPALTE: LIVE-VORSCHAU & ZULETZT ANGELEGTE PLÄTZE -->
+        <aside class="preview-column" aria-label="Vorschau und Vorlagen">
+
+          <!-- KARTE 1: LIVE-REGALETIKETT & KAPAZITÄT -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-title">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.2">
+                  <rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="8" x2="7" y2="16"/>
+                  <line x1="11" y1="8" x2="11" y2="16"/><line x1="15" y1="8" x2="15" y2="16"/><line x1="18" y1="8" x2="18" y2="16"/>
+                </svg>
+                <h2>Live-Regaletikett</h2>
+              </div>
+              <span class="card-header-sub">Scan-Vorschau</span>
+            </div>
+
+            <div class="card-body">
+              <div class="label-preview-wrapper">
+                <div class="bin-label">
+                  <div class="bin-label-header">
+                    <span class="bin-hall-tag" id="prevHall">Halle B – Elektrotechnik</span>
+                    <span class="bin-status-pill status-active" id="prevStatusBadge">
+                      <span class="dot"></span>
+                      <span id="prevStatusText">Frei / Aktiv</span>
+                    </span>
+                  </div>
+
+                  <div class="bin-code-display" id="prevBinCode">B-01-04-02</div>
+
+                  <div class="bin-specs-grid">
+                    <div class="bin-spec-item">
+                      <span>Lagerplatz-Typ</span>
+                      <strong id="prevType">Fachbodenregal</strong>
+                    </div>
+                    <div class="bin-spec-item">
+                      <span>Max. Traglast</span>
+                      <strong class="mono" id="prevLoad">150 kg</strong>
+                    </div>
+                    <div class="bin-spec-item">
+                      <span>Koordinaten</span>
+                      <strong class="mono" id="prevCoords">G:01 / R:04 / E:02</strong>
+                    </div>
+                    <div class="bin-spec-item">
+                      <span>Maße (B×T×H)</span>
+                      <strong class="mono" id="prevDims">100×50×40 cm</strong>
+                    </div>
+                  </div>
+
+                  <div class="barcode-container">
+                    <div class="css-barcode" aria-hidden="true"></div>
+                    <div class="barcode-caption" id="prevBarcodeText">*B-01-04-02*</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Kapazitäts-Check -->
+              <div class="capacity-summary">
+                <span>Nutzvolumen (Brutto):</span>
+                <strong id="calcVolume">200,0 Liter (0,20 m³)</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- KARTE 2: ZULETZT ANGELEGTE LAGERPLÄTZE (VORLAGEN) -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.2">
+                  <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                </svg>
+                <h2>Zuletzt angelegt</h2>
+              </div>
+              <span class="card-header-sub">Als Vorlage nutzen</span>
+            </div>
+
+            <div class="card-body">
+              <div class="recent-list" id="recentBinsList">
+                <!-- Wird dynamisch per JS befüllt -->
+              </div>
+            </div>
+          </div>
+
+        </aside>
+
+      </div>
+
+      <!-- ==================== FIXIERTE AKTIONSLEISTE ==================== -->
+      <div class="action-bar">
+        <div class="action-bar-inner">
+          <span class="action-hint">Tipp: Mit <strong>+ Nächstes Fach</strong> legen Sie ganze Regalreihen im Sekundentakt an.</span>
+          <div class="action-buttons">
+            <button type="button" class="btn btn-secondary" id="resetBtn">Zurücksetzen</button>
+            <button type="button" class="btn btn-indigo-outline" id="nextShelfBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              + Nächstes Fach
+            </button>
+            <button type="submit" class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              Lagerplatz speichern
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- ==========================================================================
+       JAVASCRIPT: LIVE-VORSCHAU, CODE-SYNC, REIHEN-GENERATOR & VORLAGEN
+       ========================================================================== -->
+  <script>
+    const form = document.getElementById("createBinForm");
+    const toastContainer = document.getElementById("toastContainer");
+
+    // Formular-Referenzen
+    const hallSelect = document.getElementById("hallSelect");
+    const statusSelect = document.getElementById("statusSelect");
+    const notesInput = document.getElementById("notesInput");
+
+    let isManualCodeEdited = false;
+
+    // Beispiel-Historie der zuletzt angelegten Lagerplätze
+    let recentBins = [
+      {
+        code: "B-01-04-01",
+        hallValue: "B|Halle B – Elektrotechnik",
+        aisle: "01",
+        rack: "04",
+        level: "01",
+        type: "Fachbodenregal",
+        load: 150,
+        w: 100, d: 50, h: 40,
+        status: "active"
+      },
+      {
+        code: "B-01-03-04",
+        hallValue: "B|Halle B – Elektrotechnik",
+        aisle: "01",
+        rack: "03",
+        level: "04",
+        type: "ESD-Schutzbereich",
+        load: 100,
+        w: 80, d: 50, h: 35,
+        status: "active"
+      },
+      {
+        code: "P-02-10-01",
+        hallValue: "P|Palettenhochregal",
+        aisle: "02",
+        rack: "10",
+        level: "01",
+        type: "Palettenstellplatz",
+        load: 1000,
+        w: 120, d: 80, h: 150,
+        status: "reserved"
+      }
+    ];
+
+    // Hilfsfunktion: Fach- oder Regalnummer intelligent hochzählen (z. B. "02" -> "03", "A" -> "B")
+    function incrementSegment(val) {
+      const trimmed = val.trim();
+      if (/^\d+$/.test(trimmed)) {
+        const nextNum = parseInt(trimmed, 10) + 1;
+        return String(nextNum).padStart(trimmed.length, "0");
+      }
+      if (/^[A-Za-z]$/.test(trimmed)) {
+        const code = trimmed.toUpperCase().charCodeAt(0);
+        return code < 90 ? String.fromCharCode(code + 1) : "A";
+      }
+      return trimmed + "-2";
+    }
+
+    // Live-Vorschau aktualisieren
+    function updatePreview() {
+      const hallLabel = hallSelect.value.split("|")[1] || "Lagerbereich";
+      const selectedTypeRadio = document.querySelector('input[name="binType"]:checked');
+      const binType = selectedTypeRadio ? selectedTypeRadio.value : "Fachbodenregal";;
+
+      document.getElementById("prevHall").textContent = hallLabel;
+      document.getElementById("prevBarcodeText").textContent = `*${code}*`;
+      document.getElementById("prevType").textContent = binType;
+      document.getElementById("prevLoad").textContent = `${load} kg`;
+      document.getElementById("prevDims").textContent = `${w}×${d}×${h} cm`;
+
+      // Status-Badge aktualisieren
+      const statusBadge = document.getElementById("prevStatusBadge");
+      const statusText = document.getElementById("prevStatusText");
+      statusBadge.className = "bin-status-pill";
+
+      if (statusSelect.value === "active") {
+        statusBadge.classList.add("status-active");
+        statusText.textContent = "Frei / Aktiv";
+      } else if (statusSelect.value === "reserved") {
+        statusBadge.classList.add("status-reserved");
+        statusText.textContent = "Reserviert";
+      } else {
+        statusBadge.classList.add("status-blocked");
+        statusText.textContent = "Gesperrt";
+      }
+
+      // Nutzvolumen berechnen (cm³ -> Liter & m³)
+      const liters = (w * d * h) / 1000;
+      const cubicMeters = liters / 1000;
+      document.getElementById("calcVolume").textContent =
+        `${liters.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Liter (${cubicMeters.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m³)`;
+    }
+
+    // Liste der zuletzt angelegten Lagerplätze rendern
+    function renderRecentBins() {
+      const container = document.getElementById("recentBinsList");
+      container.innerHTML = "";
+
+      recentBins.slice(0, 4).forEach((bin, index) => {
+        const div = document.createElement("div");
+        div.className = "recent-item";
+        div.innerHTML = `
+          <div>
+            <div class="recent-code">${escapeHtml(bin.code)}</div>
+            <div class="recent-meta">${escapeHtml(bin.type)} • max. ${bin.load} kg</div>
+          </div>
+          <button type="button" class="btn-template" data-index="${index}" title="Als Vorlage laden & nächstes Fach hochzählen">
+            + Nächstes Fach
+          </button>
+        `;
+        container.appendChild(div);
+      });
+
+      // Klick-Handler für Vorlagen-Übernahme
+      container.querySelectorAll(".btn-template").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = recentBins[parseInt(btn.dataset.index, 10)];
+          if (!item) return;
+
+          hallSelect.value = item.hallValue;
+          statusSelect.value = item.status;
+
+          const radio = document.querySelector(`input[name="binType"][value="${item.type}"]`);
+          if (radio) radio.checked = true;
+
+          isManualCodeEdited = false;
+          showToast("Vorlage übernommen", `Koordinaten auf nächstes Fach (${binCodeInput.value}) hochgezählt.`);
+        });
+      });
+    }
+
+    // XSS-Schutz
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Toast-Benachrichtigung
+    function showToast(title, description, isError = false) {
+      const toast = document.createElement("div");
+      toast.className = `toast ${isError ? "toast-error" : ""}`;
+      toast.innerHTML = `
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${isError ? "#ef4444" : "#22c55e"}" stroke-width="2.4" style="flex-shrink:0; margin-top:2px;">
+          ${isError
+            ? '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>'
+            : '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>'}
+        </svg>
+        <div>
+          <div class="toast-title">${title}</div>
+          <div class="toast-desc">${description}</div>
+        </div>
+      `;
+      toastContainer.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateX(20px)";
+        toast.style.transition = "all 0.25s ease";
+        setTimeout(() => toast.remove(), 260);
+      }, 4000);
+    }
+
+    // Event-Listener für Koordinaten & Eingaben
+    [hallSelect].forEach(el => {
+      el.addEventListener("input", () => {
+        el.classList.remove("is-invalid");
+        syncBinCode(false);
+      });
+      el.addEventListener("change", () => syncBinCode(false));
+    });
+
+    binCodeInput.addEventListener("input", () => {
+      isManualCodeEdited = true;
+      binCodeInput.classList.remove("is-invalid");
+      updatePreview();
+    });
+
+    document.getElementById("syncCodeBtn").addEventListener("click", () => {
+      isManualCodeEdited = false;
+      syncBinCode(true);
+    });
+
+    // Typ-Wechsel übernimmt Standard-Traglast & Standardmaße des gewählten Regaltyps
+    document.querySelectorAll('input[name="binType"]').forEach(radio => {
+      radio.addEventListener("change", () => {
+        if (radio.checked) {
+          updatePreview();
+        }
+      });
+    });
+
+    [statusSelect].forEach(el => {
+      el.addEventListener("input", updatePreview);
+      el.addEventListener("change", updatePreview);
+    });
+
+    // Validierung & Speichern (gibt true zurück bei Erfolg)
+    function saveCurrentBin() {
+      let valid = true;
+      if (!binCodeInput.value.trim()) {
+        binCodeInput.classList.add("is-invalid");
+        valid = false;
+      }
+
+      if (!valid) {
+        showToast("Pflichtfelder fehlen", "Bitte prüfen Sie die rot markierten Standortfelder.", true);
+        return false;
+      }
+
+      const code = binCodeInput.value.trim().toUpperCase();
+      const selectedType = document.querySelector('input[name="binType"]:checked')?.value || "Fachbodenregal";
+
+      // Duplikat-Prüfung in aktueller Sitzung
+      if (recentBins.some(b => b.code === code)) {
+        showToast("Lagerplatz existiert bereits", `Der Code ${code} wurde bereits angelegt.`, true);
+        return false;
+      }
+
+      recentBins.unshift({
+        code,
+        hallValue: hallSelect.value,
+        type: selectedType,
+        status: statusSelect.value
+      });
+
+      renderRecentBins();
+      showToast("Lagerplatz angelegt", `Stellplatz ${code} (${selectedType}) wurde erfolgreich gespeichert.`);
+      return true;
+    }
+
+    // Formular absenden
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      saveCurrentBin();
+    });
+
+    // Button "+ Nächstes Fach": Speichert aktuellen Platz und zählt Ebene/Fach hoch
+    document.getElementById("nextShelfBtn").addEventListener("click", () => {
+      if (saveCurrentBin()) {
+        isManualCodeEdited = false;
+        syncBinCode(true);
+      }
+    });
+
+    // Zurücksetzen
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      form.reset();
+      document.querySelectorAll(".is-invalid").forEach(el => el.classList.remove("is-invalid"));
+      isManualCodeEdited = false;
+      syncBinCode(true);
+      showToast("Formular zurückgesetzt", "Alle Eingaben wurden auf die Standardwerte zurückgesetzt.");
+    });
+
+    // Initialisierung
+    syncBinCode(true);
+    renderRecentBins();
+  </script>
+</body>
+</html>
