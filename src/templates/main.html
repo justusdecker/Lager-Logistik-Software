@@ -332,59 +332,7 @@
       margin-top: auto;
     }
 
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.4rem;
-      padding: 0.55rem 0.9rem;
-      border-radius: var(--radius-sm);
-      font-size: 0.85rem;
-      font-weight: 600;
-      text-decoration: none;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, color 0.15s;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: #ffffff;
-      flex: 1;
-    }
-    .btn-primary:hover { background: var(--primary-hover); }
-
-    .btn-emerald {
-      background: var(--emerald);
-      color: #ffffff;
-      flex: 1;
-    }
-    .btn-emerald:hover { background: #047857; }
-
-    .btn-indigo {
-      background: var(--indigo);
-      color: #ffffff;
-      flex: 1;
-    }
-    .btn-indigo:hover { background: #4338ca; }
-
-    .btn-amber {
-      background: var(--amber);
-      color: #ffffff;
-      flex: 1;
-    }
-    .btn-amber:hover { background: #b45309; }
-
-    .btn-sub {
-      background: var(--bg-subtle);
-      color: var(--text-main);
-      border-color: var(--border);
-      font-size: 0.8rem;
-      padding: 0.45rem 0.7rem;
-    }
-    .btn-sub:hover {
-      background: #e2e8f0;
-    }
+    
 
     .file-tag {
       display: block;
@@ -531,6 +479,7 @@
     }
   </style>
   <link rel="stylesheet" href="{{url_for('static', filename='header_footer.css')}}">
+  <link rel="stylesheet" href="{{url_for('static', filename='button.css')}}">
 </head>
 <body>
 
