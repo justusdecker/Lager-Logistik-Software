@@ -506,7 +506,7 @@ class LagerSystem:
     """
     
     LC_GET_ITEMS = """
-          SELECT a.sku, a.name, a.einheit, l.code AS platz, b.menge
+          SELECT a.sku, a.name, a.einheit, l.code AS platz, b.menge, a.kategorie
           FROM bestaende b
           JOIN artikel a ON b.artikel_id = a.id
           JOIN lagerplaetze l ON b.lagerplatz_id = l.id
@@ -671,11 +671,31 @@ class LagerSystem:
                 LC_GET_ITEMS_WITZ_MIN_STOCK_LEVEL_NOT_OKAY_AMOUNT, SQLFetchTypes.ALL)
     return len(rows)
   
+  def get_out_of_stock_amount(self):
+    LC_GET_ITEMS_WITZ_MIN_STOCK_LEVEL_NOT_OKAY_AMOUNT = """
+            SELECT COALESCE(SUM(b.menge), 0) AS gesamt
+            FROM artikel a
+            LEFT JOIN bestaende b ON a.id = b.artikel_id
+            GROUP BY a.id
+            HAVING gesamt = 0
+        """
+    rows = sql_execute(self.conn.cursor(),
+                LC_GET_ITEMS_WITZ_MIN_STOCK_LEVEL_NOT_OKAY_AMOUNT, SQLFetchTypes.ALL)
+    return len(rows)
+  
   def get_history(self):
     LC_GET_HISTORY = """SELECT * FROM bewegungen ORDER BY id DESC LIMIT ?"""
     rows = sql_execute(self.conn.cursor(),
                 LC_GET_HISTORY, SQLFetchTypes.ALL,
                 (5,))
+    return rows
+
+  def get_collection(self):
+    LC_GET_COLLECTION_AMOUNT = """
+    SELECT * FROM artikel
+    """
+    rows = sql_execute(self.conn.cursor(),
+                LC_GET_COLLECTION_AMOUNT, SQLFetchTypes.ALL)
     return rows
 
   
@@ -702,6 +722,29 @@ class LagerSystem:
     rows = sql_execute(self.conn.cursor(),
                 LC_GET_STORAGE_LOCATION_AMOUNT, SQLFetchTypes.ALL)
     return len(rows)
+  
+  def get_stock(self):
+    
+    LC_GET_ITEMS = """
+      SELECT
+        a.sku,
+        a.name,
+        a.einheit,
+        COALESCE(l.code, 'Ohne Platz') AS platz,
+        COALESCE(b.menge, 0) AS menge,
+        a.kategorie,
+        (COALESCE(b.menge, 0) < a.mindestbestand) AS min,
+        (COALESCE(b.menge, 0) = 0) AS empty
+      FROM artikel a
+      LEFT JOIN bestaende b ON b.artikel_id = a.id
+      LEFT JOIN lagerplaetze l ON b.lagerplatz_id = l.id
+      ORDER BY a.sku, platz;
+      """
+      
+    rows = sql_execute(self.conn.cursor(),
+                LC_GET_ITEMS, SQLFetchTypes.ALL)
+
+    return rows
   
   # @staticmethod
   # def create_barcode_a4_pdf(codes: list[str],

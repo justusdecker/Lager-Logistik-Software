@@ -3,7 +3,7 @@ from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from main import LagerSystem
-from src.constants.presets import units, categoryPrefixes, storage_location_types
+from src.constants.presets import units, categoryPrefixes, storage_location_types, storage_location_title_svgs
 
 
 class ServerSide:
@@ -70,6 +70,19 @@ class ServerSide:
         template = render_template('create_storage_location.html',
                                    storage_location_types= storage_location_types,
                                    storage_locations = lager.get_storage_locations())
+        lager.quit()
+        return template
+    
+    @app.route('/read/collection',methods = [GET])
+    def read_collection():
+        lager = LagerSystem("lager.db")
+            
+        template = render_template('read_collection.html',
+                                   collection = lager.get_stock(),
+                                   types = storage_location_title_svgs,
+                                   min_stock = lager.get_minimum_stock_level_amount(),
+                                   out_of_stock = lager.get_out_of_stock_amount(),
+                                   collection_size = lager.get_collection_amount())
         lager.quit()
         return template
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///lager.sqlite"
